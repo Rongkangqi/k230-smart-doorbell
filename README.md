@@ -120,7 +120,7 @@ sha256sum -c SHA256SUMS
 
 最后一条需要真实门铃与运行中的网关，在 v0.2.0 会生成一次静音测试事件和短录像，读取约 4 秒麦克风并回送静音，音频不落盘。仅验证视频可省略 --audio。板端推理自检见[运维指南](docs/operations.md)。
 
-可选网页验收需本机 Node.js、Playwright 和 Edge，命令为 `node tools/browser_test.cjs`。该脚本通过 HTTPS 连接回环地址，使用本机凭据打开控制台，验证分组、日期、绘制、主题、退出和八种宽度，不发送回复。
+并发检查可运行 `python -m tools.soak --seconds 300`，无需保存画面。可选网页验收需本机 Node.js、Playwright 和 Edge，命令为 `node tools/browser_test.cjs`。该脚本通过 HTTPS 连接回环地址，使用本机凭据打开控制台，验证分组、日期、绘制、主题、退出和八种宽度，不发送回复。
 
 1. 先读 [rules.py](edge/rules.py) 和 [规则测试](tests/test_rules.py)，理解时间窗口、误触和冷却。
 2. 再看 [vision.py](edge/vision.py)、[设备主循环](edge/core.py)、[按键采样](edge/keys.c) 和 [本地事件库](edge/store.py)。
