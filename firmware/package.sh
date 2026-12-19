@@ -27,6 +27,8 @@ test -s bell-setup
 chmod 644 bell-setup
 cp "$sdk/LICENSE" KENDRYTE-LICENSE
 cp "$model" face.kmodel
+(cd "$repo/firmware/models" && sha256sum -c parcel.sha256)
+cp "$repo/firmware/models/parcel.kmodel" parcel.kmodel
 {
   echo "mkdir /opt/doorbell"
   echo "mkdir /opt/doorbell/edge"
@@ -35,6 +37,7 @@ cp "$model" face.kmodel
       echo "write ${f##*/} /opt/doorbell/edge/${f##*/}"
   done
   echo "write S95doorbell /etc/init.d/S95doorbell"
+  echo "write parcel.kmodel /opt/doorbell/parcel.kmodel"
   echo "write board_test.py /opt/doorbell/board_test.py"
   echo "write KENDRYTE-LICENSE /opt/doorbell/KENDRYTE-LICENSE"
   echo "rm /etc/init.d/S41adb_mtp"
@@ -50,6 +53,8 @@ debugfs -w -f overlay root.ext4 >apply.log 2>&1
 if grep -vE '^(debugfs |debugfs: |Allocated inode:)' apply.log | grep .; then exit 1; fi
 debugfs -R 'dump /root/app/face_detect/face_recognition.kmodel verify.kmodel' root.ext4
 cmp verify.kmodel face.kmodel
+debugfs -R 'dump /opt/doorbell/parcel.kmodel verify-parcel.kmodel' root.ext4
+cmp verify-parcel.kmodel parcel.kmodel
 debugfs -R 'stat /etc/init.d/S95doorbell' root.ext4 | grep '0755'
 debugfs -R 'stat /usr/bin/bell-usb' root.ext4 | grep '0755'
 debugfs -R 'stat /usr/bin/bell-key' root.ext4 | grep '0755'
@@ -59,4 +64,5 @@ name=k230-doorbell-aimaix-emmc.img
 gzip -n -c -6 bell.img >"$dest/$name.gz"
 cp bell.img "$dest/$name"
 cd "$dest"
-sha256sum "$name" "$name.gz" | tee SHA256SUMS
+cp "$repo/firmware/models/parcel.kmodel" .
+sha256sum "$name" "$name.gz" parcel.kmodel | tee SHA256SUMS

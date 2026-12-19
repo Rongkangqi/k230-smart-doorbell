@@ -9,6 +9,7 @@ import os
 import secrets
 import shutil
 import ssl
+import subprocess
 import time
 import zipfile
 from collections import defaultdict, deque
@@ -18,6 +19,7 @@ from pathlib import Path
 import aiohttp
 from aiohttp import web
 
+from . import phrases
 from .archive import Archive
 from .link import Link
 from .pair import STATE
@@ -30,7 +32,7 @@ SECURITY = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 }
 
 
@@ -47,6 +49,8 @@ class Home:
         self.frame = None
         self.fetched = 0
         self.encoder = asyncio.Semaphore(1)
+        self.speech_lock = asyncio.Lock()
+        self.speech_cache = {}
 
     async def context(self, app):
         self.link = Link(self.cfg, self.archive)
@@ -69,7 +73,11 @@ class Home:
             "Origin"
         ) != "https://" + r.host:
             raise web.HTTPForbidden()
-        if r.path.startswith("/api/") and r.path != "/api/login" and not self.valid(r):
+        if (
+            r.path.startswith("/api/")
+            and r.path not in ("/api/login", "/api/session")
+            and not self.valid(r)
+        ):
             raise web.HTTPUnauthorized()
         try:
             return await handler(r)
@@ -118,14 +126,51 @@ class Home:
         resp.del_cookie(SESSION, secure=True, path="/")
         return resp
 
+    async def session(self, r):
+        return web.json_response(self.valid(r))
+
+    async def reply(self, r):
+        body = await r.json()
+        key = body.get("id") if isinstance(body, dict) else None
+        if not isinstance(key, str) or key not in phrases.MESSAGES:
+            raise web.HTTPBadRequest()
+
+        def allowed():
+            return (
+                self.valid(r)
+                and self.link.online
+                and not self.link.device.get("settings", {}).get("privacy", True)
+            )
+
+        if self.speech_lock.locked() or not allowed():
+            raise web.HTTPConflict()
+        async with self.speech_lock:
+            if key not in self.speech_cache:
+                try:
+                    self.speech_cache[key] = await asyncio.to_thread(phrases.synthesize, key)
+                except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                    raise web.HTTPServiceUnavailable() from exc
+            ok = await phrases.send(self.speech_cache[key], self.link.call, allowed)
+            if not ok:
+                raise web.HTTPConflict()
+            return web.json_response(True)
+
     async def state(self, r):
-        items = self.archive.list(int(r.query.get("before", "0")), r.query.get("kind", ""))
+        items = self.archive.list(
+            int(r.query.get("before", "0")),
+            r.query.get("kind", ""),
+            r.query.get("group", ""),
+            int(r.query.get("since", "0")),
+            int(r.query.get("until", "0")),
+        )
         return web.json_response(
             {
                 "online": self.link.online,
                 "last": self.link.last,
                 "device": {**self.link.device, "mp4": bool(shutil.which("ffmpeg"))},
                 "events": items,
+                "summary": self.archive.summary(),
+                "replies": phrases.MESSAGES if os.name == "nt" else {},
             }
         )
 
@@ -160,7 +205,7 @@ class Home:
             )
             await out.prepare(r)
             start = time.monotonic()
-            for file in archive.infolist()[:120]:
+            for file in archive.infolist()[:160]:
                 if file.file_size > 1024**2:
                     break
                 ts = int(file.filename.split("-")[1].split(".")[0]) / 1000
@@ -181,7 +226,7 @@ class Home:
         files = archive.infolist()
         if (
             not binary
-            or not 1 <= len(files) <= 120
+            or not 1 <= len(files) <= 160
             or sum(f.file_size for f in files) > 20 * 1024**2
         ):
             raise web.HTTPNotFound()
@@ -273,7 +318,8 @@ class Home:
                         or not self.valid(r)
                     ):
                         break
-                    await self.link.call("/speak", msg.data)
+                    if not self.speech_lock.locked():
+                        await self.link.call("/speak", msg.data)
             finally:
                 task.cancel()
                 with suppress(asyncio.CancelledError):
@@ -297,10 +343,12 @@ def create(home):
     app.add_routes(
         [
             web.get("/", static),
-            web.get("/{file:app.js|app.css|mic.js|door.svg}", static),
+            web.get("/{file:app.js|app.css|mic.js|door.svg|entry.svg}", static),
             web.post("/api/login", home.login),
             web.post("/api/logout", home.logout),
             web.get("/api/state", home.state),
+            web.get("/api/session", home.session),
+            web.post("/api/reply", home.reply),
             web.get("/api/live", home.live),
             web.get("/api/audio", home.audio),
             web.get("/api/{type:photo|clip|replay|video}/{uid:[a-f0-9]{32}}", home.media),

@@ -16,7 +16,7 @@
 flowchart LR
   subgraph K[K230]
     G[IO14 / 可选 PIR 和防拆] --> D[Device]
-    V[GC2093] --> M[隐私矩形] --> AI[板端 KPU 与地面变化]
+    V[GC2093] --> M[隐私矩形] --> AI[板端 KPU 人宠与包裹双模型]
     AI --> P[Policy] --> D
     M --> J[JPEG 环形缓存] --> D
     D --> S[(本地 SQLite)]
@@ -36,13 +36,13 @@ flowchart LR
 - **领域层**。规则只接收单调时间、标签和场景信号。阈值和冷却可在没有相机的 CI 中复现。KPU 由一个推理循环持有，登记请求排队，HTTP 线程不并行调用 nncase。
 - **应用层**。设备处理采集、隐私、事件和按铃。服务未配对时不监听网络，物理门铃仍工作。摄像头获取失败时清掉旧图并重试。单帧处理卡住超过 30 秒时，独立看门狗退出进程，启动脚本延迟重启。该机制无法解除内核不可中断阻塞。
 - **适配器**。libgpiod 持续读 IO14，采样间隔 10 ms，4 次相同电平才切换状态。按住上电先等释放，门铃另有 2 秒抑制。按键和 KPU 解耦。参考[百问网按键接线](https://docs.100ask.net/CanaanK230/part9/AIMaixKeyGuide/)。
-- **家庭服务**。单进程 aiohttp 管理会话、媒体请求、归档和设备 TLS 客户端。浏览器从不获得设备密钥。默认网关不把内网数据转交第三方。FFmpeg 仅在用户导出时编码，推理仍在门铃。
+- **家庭服务**。单进程 aiohttp 管理会话、媒体请求、归档和设备 TLS 客户端。浏览器从不获得设备密钥。默认网关不把内网数据转交第三方。FFmpeg 在用户回放或导出时按需编码，推理仍在门铃。
 - **交互层**。只有打开预览的客户端请求画面，多端共享短时缓存。音频采用 16 kHz 单声道 S16LE，80 ms 一包。板上与 48 kHz 双声道 ALSA 转换，单路收听，按住发言时暂时停止网页扬声器回放。低音为本地简易处理，不能用来匿名化。
 
 ## 交付语义
 
 1. `Store.begin` 先用随机 128 位事件 ID 提交元数据和封面。时钟来自网关时间相对板上单调时间的偏移。未校时事件保留运行秒数，网页展示网关接收时间。
-2. 内存中保留约 2 秒 JPEG，命中后继续 4 秒。帧时间编码在 ZIP 文件名中。隐私模式下仅记录按铃元数据。运行时改变设置会提前封存当前片段，防止遮挡前后的帧混用。
+2. 环形缓存最多约 10 秒 JPEG。放下和移除取 10 秒预录，其他事件取约 2 秒，命中后继续 4 秒。帧时间编码在 ZIP 文件名中。隐私模式下仅记录按铃元数据。运行时改变设置会提前封存当前片段，防止遮挡前后的帧混用。
 3. `Store.finish` 一次事务写入帧包并标为就绪。突然掉电时，下次启动从已提交的封面重建单帧包。每次最多拉 8 条，网关收到封面即可告警。视频准备好后再写入，成功提交后才 ACK。丢失确认会重传，主键保证重试不新增事件。
 4. 断线退避 1 至 12 秒。删除请求在网关落库形成删除队列，重连后先删端侧再拉新事件。收藏仅作用于家庭网关。设备本地默认保留最多 400 条或约 512 MiB 媒体，先清已同步旧项，再清未同步旧项。长时间断网仍会丢失最旧记录。网关默认保留 30 天、最多 2000 条非收藏事件，收藏需要手动删除。SQLite 可复用空页，删除后文件不一定立即缩小。
 
@@ -53,13 +53,14 @@ flowchart LR
 | 方法与路径 | 请求或结果 |
 |---|---|
 | POST /api/login、/api/logout | `{"password":"…"}`，成功设置 Secure、HttpOnly、SameSite=Strict 会话，8 小时有效。每来源每分钟最多 6 次失败 |
-| GET /api/state | online、last、device、events。支持 kind、before，按 seq 向前每页 40 条 |
+| GET /api/state | online、last、device、events。支持 kind、before、group、since、until，按 seq 向前每页 40 条。group 可为 visitors、deliveries 或 pinned，时间为起含末不含的 Unix 秒。summary 独立返回最近 24 小时接收计数与最新事件 |
 | GET /api/live | 脱敏 JPEG。未就绪或隐私时 204 |
 | GET /api/photo/{id}、/api/replay/{id} | 事件封面和按帧间隔播放的 MJPEG |
 | GET /api/clip/{id}、/api/video/{id} | 原帧 ZIP、按平均帧率转出的无声 H.264 MP4 |
-| POST /api/ring | 空对象，测试事件始终标记 test，物理按键为 button |
+| POST /api/reply | id 固定为 leave、wait 或 contact。Windows 本机合成 PCM，发往门铃。隐私模式下拒绝 |
+| POST /api/ring | 空对象正常响铃，silent 为 true 可做静音测试，测试事件始终标记 test，物理按键为 button |
 | POST /api/pin、/api/delete | `{"id":"…"}`，切换收藏或删除双端记录 |
-| POST /api/configure | 局部更新 armed、muted、privacy、threshold、linger、mask、zone、face |
+| POST /api/configure | 局部更新 armed、muted、privacy、threshold、linger、mask、zone、face、enhance、quiet、quiet_start、quiet_end、utc_offset、volume、parcel_enabled、parcel_threshold、remind |
 | POST /api/enroll、/api/forget | `{"name":"昵称"}`，登记或删除本地模板 |
 | WSS /api/audio | 二进制 PCM，单次约 5 分钟，网页退到后台时主动关闭 |
 

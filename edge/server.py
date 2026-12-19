@@ -95,7 +95,11 @@ class API(BaseHTTPRequestHandler):
                     return self.reply(True)
                 args = json.loads(data)
                 if route == "/ring":
-                    return self.reply(dev.ring("test"))
+                    return self.reply(
+                        dev.ring(
+                            "test", silent=isinstance(args, dict) and args.get("silent") is True
+                        )
+                    )
                 if route == "/configure":
                     dev.configure(args)
                 elif route == "/sync":

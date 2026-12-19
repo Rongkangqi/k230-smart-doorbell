@@ -41,7 +41,7 @@ async def run(host, audio):
         assert initial["online"] and not initial["device"]["settings"]["privacy"]
         previous = {e["id"] for e in initial["events"]}
         print("Board online, FPS", initial["device"]["stats"]["fps"])
-        async with s.post("/api/ring", json={}) as resp:
+        async with s.post("/api/ring", json={"silent": True}) as resp:
             assert await resp.json(), "Button debounce, retry in two seconds"
         frame = await get("live")
         assert frame.startswith(b"\xff\xd8") and frame.endswith(b"\xff\xd9")

@@ -14,5 +14,6 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check . && ruff format --check .
       - run: python -m pytest -q
-      - run: node --check cloud/static/app.js && node --check cloud/static/mic.js
+      - run: node --check cloud/static/app.js && node --check cloud/static/mic.js && node --check tools/browser_test.cjs
       - run: bash -n firmware/package.sh && sh -n firmware/S95doorbell
+      - run: cd firmware/models && sha256sum -c parcel.sha256

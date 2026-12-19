@@ -38,14 +38,36 @@ class Archive:
                 ),
             )
 
-    def list(self, before=0, kind=""):
+    def summary(self):
+        now = int(time.time())
+        rows = self.db.execute(
+            "SELECT kind,count(*) FROM events WHERE received>=? GROUP BY kind", (now - 86400,)
+        )
+        latest = self.db.execute(
+            "SELECT id,kind FROM events ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+        return {
+            "day": dict(rows),
+            "latest": {"id": latest[0], "kind": latest[1]} if latest else None,
+        }
+
+    def list(self, before=0, kind="", group="", since=0, until=0):
+        if group not in ("", "deliveries", "visitors", "pinned"):
+            raise ValueError("unknown group")
+        if not all(0 <= v < 2**63 for v in (before, since, until)) or (until and until <= since):
+            raise ValueError("invalid range")
         result = []
         for seq, uid, ts, k, meta, pin, ready, photo, received in self.db.execute(
             """
             SELECT rowid,id,ts,kind,details,pinned,clip IS NOT NULL,length(cover)>0,received
             FROM events WHERE (?=0 OR rowid<?) AND (?='' OR kind=?)
-            ORDER BY rowid DESC LIMIT 40""",
-            (before, before, kind, kind),
+            AND (?='' OR (?='pinned' AND pinned=1)
+                   OR (?='deliveries' AND kind IN ('left','parcel','removed','waiting'))
+                   OR (?='visitors' AND kind IN ('button','person','known','linger')))
+              AND coalesce(nullif(ts,0),received)>=?
+              AND (?=0 OR coalesce(nullif(ts,0),received)<?)
+              ORDER BY rowid DESC LIMIT 40""",
+            (before, before, kind, kind, group, group, group, group, since, until, until),
         ):
             result.append(
                 {

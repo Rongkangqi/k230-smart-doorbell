@@ -59,10 +59,10 @@ class Audio:
                 logging.getLogger(__name__).exception("ALSA playback")
                 time.sleep(0.25)
 
-    def bell(self):
+    def bell(self, volume=70):
         for hz in [784, 659]:
             t = np.arange(5600) / 16000
-            sample = np.sin(2 * np.pi * hz * t) * np.exp(-7 * t) * 4600
+            sample = np.sin(2 * np.pi * hz * t) * np.exp(-7 * t) * (4600 * volume / 70)
             self.play(sample.astype("<i2").tobytes())
 
     @staticmethod

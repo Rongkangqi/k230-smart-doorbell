@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 680" fill="none">
+<defs>
+  <linearGradient id="wall" x2="1" y2=".4"><stop stop-color="#e9ede1"/><stop offset="1" stop-color="#b9cfc3"/></linearGradient>
+  <linearGradient id="door" x2="1" y2="1"><stop stop-color="#417765"/><stop offset="1" stop-color="#17443c"/></linearGradient>
+  <linearGradient id="terra" x2="1" y2="0"><stop stop-color="#c06b43"/><stop offset=".7" stop-color="#e69661"/><stop offset="1" stop-color="#a55339"/></linearGradient>
+  <radialGradient id="lamp"><stop stop-color="#fff7cf" stop-opacity=".9"/><stop offset="1" stop-color="#fff7cf" stop-opacity="0"/></radialGradient>
+  <pattern id="grille" width="16" height="8" patternUnits="userSpaceOnUse"><path d="M1 0v8" stroke="#112f29" stroke-opacity=".55"/><path d="M3 0v8" stroke="#8cb7a0" stroke-opacity=".38"/></pattern>
+  <pattern id="mat" width="5" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L5 4M0 4L5 0" stroke="#502e1b" opacity=".28"/></pattern>
+  <filter id="noise"><feTurbulence baseFrequency=".74" numOctaves="3" stitchTiles="stitch"/></filter>
+  <g id="leaf"><path fill="#35644a" d="M0 0Q-5-40 54-56Q49-10 0 0Z"/><path d="M0 0L46-49" stroke="#a3b888" stroke-width="2"/></g>
+</defs>
+<path fill="url(#wall)" d="M0 0h560v680H0z"/>
+<path d="M0 0h560v84L0 325z" fill="#364f46" opacity=".12"/>
+<path d="M0 0v605h46V0M514 0v605h46V0" fill="#f2efdc" opacity=".44"/>
+<path d="M0 574h560v106H0z" fill="#bec6b6"/>
+<path d="M0 565h560v11H0z" fill="#718977"/>
+<path d="M0 577h560L0 663z" fill="#7a9083"/>
+<path d="M0 632h560M120 577l-61 103m380-103 76 103M280 577v103" stroke="#677e70" opacity=".45"/>
+<path d="M159 576V274a130 130 0 0 1 260 0v302z" fill="#59796b"/>
+<path d="M149 576V278a130 130 0 0 1 260 0v298" fill="#efece0"/>
+<path d="M163 576V278a116 116 0 0 1 232 0v298" fill="#173b34"/>
+<path d="M172 576V279a107 107 0 0 1 214 0v297" fill="url(#door)"/>
+<path d="M189 558V279a90 90 0 0 1 180 0v279z" fill="url(#grille)" stroke="#163f31" stroke-width="2"/>
+<path d="M197 274a82 82 0 0 1 164 0z" fill="#639580" stroke="#195043" stroke-width="6"/>
+<path d="M279 274v-84m0 84-59-58m59 58 59-58" stroke="#244b3e" stroke-width="6"/>
+<circle cx="279" cy="348" r="7" fill="#deb171"/><circle cx="279" cy="348" r="4" fill="#152e2c"/>
+<rect x="333" y="372" width="17" height="64" rx="8" fill="#143734"/><path d="M342 380v42m0-38h-33" stroke="#e9bb73" stroke-width="6" stroke-linecap="round"/>
+<circle cx="451" cy="300" r="81" fill="url(#lamp)"/>
+<rect x="442" y="270" width="17" height="31" rx="4" fill="#fff5bc"/>
+<path d="M427 277h48l-11-27h-26z" fill="#224c43"/>
+<rect x="439" y="358" width="24" height="50" rx="10" fill="#17372f"/>
+<circle cx="451" cy="371" r="8" fill="#0b1e1c"/><circle cx="451" cy="371" r="4" stroke="#55857b"/>
+<circle cx="451" cy="395" r="6" stroke="#88e2c3" stroke-width="2"/>
+<path d="M139 576h281l16 20H121z" fill="#e6e5d9"/><path d="M121 596h315v12H121z" fill="#879d8f"/>
+<path d="M183 609h186l17 35H164z" fill="#bc8551"/><path d="M183 609h186l17 35H164z" fill="url(#mat)"/>
+<ellipse cx="408" cy="634" rx="87" ry="9" fill="#132c24" opacity=".23"/>
+<path d="M372 548l75-11 49 22-77 12z" fill="#edbc76"/><path d="M372 548l47 23v70l-47-29z" fill="#ac6a36"/><path d="M419 571l77-12v68l-77 14z" fill="#d79551"/>
+<path d="M401 544l14-2 49 22v20l-13 2v-20z" fill="#f7cf92"/>
+<path d="M430 590l26-4v20l-26 4z" fill="#f6efda"/><path d="M434 594l15-2m-15 6 18-3" stroke="#80543e" stroke-width="2"/>
+<ellipse cx="93" cy="601" rx="58" ry="8" fill="#203c30" opacity=".25"/>
+<path d="M94 537Q95 441 78 348m13 154 22-91M93 488 46 442" stroke="#345945" stroke-width="4"/>
+<use href="#leaf" transform="translate(84 390) scale(-1.1 1.2)"/><use href="#leaf" transform="translate(83 385) scale(.9 1.4)"/>
+<use href="#leaf" transform="translate(89 426) scale(-1.3 .93)"/><use href="#leaf" transform="translate(92 440) rotate(12)"/><use href="#leaf" transform="translate(65 462) scale(-.85 .95)"/>
+<use href="#leaf" transform="translate(93 503) scale(-1.5 .7)"/><use href="#leaf" transform="translate(96 497) scale(1 .65)"/>
+<path d="M48 513h90l-13 85q-32 10-64 0z" fill="url(#terra)"/><rect x="44" y="509" width="98" height="18" rx="4" fill="#b96c48"/>
+<path d="M0 0h560v680H0z" filter="url(#noise)" opacity=".067"/>
+</svg>

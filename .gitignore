@@ -6,6 +6,10 @@ __pycache__/
 *.key
 *.pem
 *.kmodel
+!firmware/models/parcel.kmodel
+*.onnx
+*.pth
+*.npy
 *.img*
 dist/
 *.log

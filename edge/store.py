@@ -21,19 +21,34 @@ class Store:
             CREATE TABLE IF NOT EXISTS events(
                 id TEXT PRIMARY KEY, kind TEXT, ts INTEGER, meta TEXT,
                 photo BLOB, clip BLOB, ready INTEGER DEFAULT 0, sent INTEGER DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS watch(id INTEGER PRIMARY KEY, occupied INTEGER, placed INTEGER, reminded INTEGER);
             CREATE TABLE IF NOT EXISTS faces(name TEXT PRIMARY KEY, feature BLOB);
         """)
         unfinished = self.db.execute("SELECT id,photo FROM events WHERE ready=0").fetchall()
         for uid, cover in unfinished:
             self.finish(uid, [(0, cover)] if cover else [])
 
-    def begin(self, kind, ts, meta, photo):
+    def parcel_status(self):
+        with self.lock:
+            return self.db.execute(
+                "SELECT occupied,placed,reminded FROM watch WHERE id=1"
+            ).fetchone() or (0, 0, 0)
+
+    def set_parcel(self, occupied, placed=0, reminded=False):
+        with self.lock, self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO watch VALUES (1,?,?,?)", (occupied, placed, reminded)
+            )
+
+    def begin(self, kind, ts, meta, photo, watch=None):
         uid = secrets.token_hex(16)
         with self.lock, self.db:
             self.db.execute(
                 "INSERT INTO events(id,kind,ts,meta,photo) VALUES(?,?,?,?,?)",
                 (uid, kind, ts, json.dumps(meta), photo),
             )
+            if watch is not None:
+                self.db.execute("INSERT OR REPLACE INTO watch VALUES (1,?,?,?)", watch)
         return uid
 
     def finish(self, uid, frames):
