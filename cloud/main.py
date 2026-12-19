@@ -297,7 +297,7 @@ def create(home):
     app.add_routes(
         [
             web.get("/", static),
-            web.get("/{file:app.js|app.css|mic.js}", static),
+            web.get("/{file:app.js|app.css|mic.js|door.svg}", static),
             web.post("/api/login", home.login),
             web.post("/api/logout", home.logout),
             web.get("/api/state", home.state),

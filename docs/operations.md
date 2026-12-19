@@ -5,7 +5,7 @@
 镜像面向 DshanPI AIMaix、K230 LPDDR4 和 GC2093。官方 SDK 的文件名虽带 sdcard，这里的 MBR 与 eMMC 板型匹配。启动扇区和分区会被覆盖，写入前备份原系统与个人数据。不要给 K230D、不同 DDR 或不同载板直接刷此镜像。
 
 1. 从 [Releases](https://github.com/Rongkangqi/k230-smart-doorbell/releases) 下载同一版的 .img.gz 与 SHA256SUMS。解压前后均比对 SHA-256。Windows 可用 `Get-FileHash`，WSL 在两文件及解压镜像所在目录执行 `sha256sum -c SHA256SUMS`。
-2. COM 串口设置 115200、8N1。在确认是目标板的 root 控制台执行 `sync`、`reboot_to_upgrade`。若没有可启动的系统，按[厂商下载模式说明](https://docs.100ask.net/CanaanK230/part1/UpdateEMMCsystem/)操作。USB 线需支持数据。不要只接串口线。
+2. COM 串口设置 115200、8N1。在确认是目标板的 root 控制台执行 `sync`、`reboot_to_upgrade`。旧系统可能已关机但没有枚举 USB Boot。先确认没有正在执行的写入，再按[厂商 AIMaix 下载模式说明](https://docs.100ask.net/CanaanK230/part1/UpdateEMMCsystem/)，保持 USB 连接，按住 FEL 后短按 RST，松开 RST 再松开 FEL。以设备管理器中的 K230 USB Boot Device 为准。USB 线需支持数据。不要只接串口线。
 3. LYNX 本机选择已授权的 K230 eMMC 固定端口。用 `lynx_ports` 核对板型、介质、串口与授权，`lynx_detect` 只应匹配一个目标。向 `lynx_flash` 提交核对后的 port 和解压后的 .img 绝对路径，轮询 `lynx_job` 直到 success，核对返回的镜像 SHA-256。写入时不要拔线。MCP 凭据只在本机配置，不写入工程或 Release。
 4. 首次启动自动扩展根分区。通过 ADB 完成 README 的配对步骤。脚本将生成随机高熵密码、独立设备凭据和两份证书，重启后默认切换 USB 网卡。USB 网卡仅分配 192.168.230.2/30，不向电脑下发默认路由。若家庭 LAN 恰好使用同一小段地址，请先统一调整 `firmware/bell-usb` 和 `cloud/pair.py` 的地址规划并重打包。
 5. 将主机放在可信局域网。仅对需要访问的网段开放 TCP 8443，勿关闭防火墙或映射公网。手机与电脑连接同一非隔离 Wi-Fi。页面会请求麦克风与通知权限，首次授予后可能需要再按住说话。iOS 或部分浏览器拒绝自签名证书的麦克风访问时，部署由终端信任、包含正确 IP 或域名的证书。替换网关证书要同步更新测试客户端的信任配置。域名访问还要修改 Host 白名单。
