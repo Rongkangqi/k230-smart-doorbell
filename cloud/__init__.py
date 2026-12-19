@@ -1,0 +1,1 @@
+"""Single-home LAN service."""

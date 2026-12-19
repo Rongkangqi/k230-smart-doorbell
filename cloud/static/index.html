@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101516" />
+    <title>门前 · 智能门铃</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <div id="login">
+      <form id="signin">
+        <span class="brand" data-icon="door"></span>
+        <div class="kicker">K230 / LOCAL</div>
+        <h1>门前</h1>
+        <p>登录智能门铃，查看门外动静。</p>
+        <label
+          >家庭访问密码<input
+            type="password"
+            id="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <button class="primary">
+          进入控制台 <span data-icon="arrow"></span>
+        </button>
+        <small>初始密码保存在网关的 .state/admin.txt</small>
+      </form>
+    </div>
+    <main hidden>
+      <header>
+        <span class="brand" data-icon="door"></span>
+        <h1>门前</h1>
+        <span class="kicker">K230</span>
+        <div class="grow"></div>
+        <button
+          id="notify"
+          title="开启当前页面提醒"
+          aria-label="页面提醒"
+          data-icon="bell"
+        ></button>
+        <button id="settings" data-icon="gear">设置</button
+        ><button
+          id="exit"
+          title="退出登录"
+          aria-label="退出登录"
+          data-icon="exit"
+        ></button>
+      </header>
+      <section class="intro">
+        <div>
+          <div class="kicker" id="date"></div>
+          <h2>入户门 <span id="connection">连接中</span></h2>
+        </div>
+        <button id="ring" data-icon="bell">测试门铃</button>
+      </section>
+      <div class="layout">
+        <article>
+          <div class="camera">
+            <div id="blank">
+              <span data-icon="eye"></span>
+              <div id="message">正在连接摄像头</div>
+            </div>
+            <img id="live" alt="门外实时画面" hidden /><canvas
+              id="boxes"
+              width="640"
+              height="360"
+            ></canvas>
+            <div class="osd">
+              <span id="flag">待机</span><time id="clock"></time>
+            </div>
+            <div class="osd bottom">
+              <span id="rate"></span
+              ><button
+                id="fullscreen"
+                data-icon="expand"
+                aria-label="全屏"
+              ></button>
+            </div>
+          </div>
+          <nav>
+            <button data-icon="sound" id="listen">听门外</button
+            ><button class="primary" data-icon="mic" id="talk">按住说话</button>
+            <button data-icon="camera" id="save">抓拍</button>
+          </nav>
+          <section class="quick">
+            <button id="armed" data-icon="shield">
+              <span>移动布防<b></b></span>
+            </button>
+            <button id="muted" data-icon="bell">
+              <span>门铃静音<b></b></span>
+            </button>
+            <button id="privacy" data-icon="eye">
+              <span>隐私模式<b></b></span>
+            </button>
+          </section>
+          <div class="info">
+            <span id="storage"></span><span id="floor"></span>
+          </div>
+        </article>
+        <aside>
+          <div class="row">
+            <h3>门前动态</h3>
+            <select id="filter" aria-label="筛选动态">
+              <option value="">全部类型</option>
+            </select>
+          </div>
+          <div id="events"></div>
+          <div class="pages">
+            <button id="prev">最新</button><button id="next">更早的动态</button>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        视频与识别均在本地处理<span>LAN &nbsp; / &nbsp; 0.1.0</span>
+      </footer>
+    </main>
+    <dialog id="review">
+      <div class="row">
+        <h3 id="title"></h3>
+        <button data-close data-icon="close" aria-label="关闭"></button>
+      </div>
+      <p id="detail"></p>
+      <img id="still" alt="事件画面" />
+      <div class="row actions">
+        <button id="replay" data-icon="play">回放</button
+        ><a id="video">下载 MP4</a><a id="download">帧包</a
+        ><button id="pin">收藏</button
+        ><button class="danger" id="delete">删除</button>
+      </div>
+    </dialog>
+    <dialog id="prefs">
+      <div class="row">
+        <h3>门铃设置</h3>
+        <button data-close data-icon="close" aria-label="关闭"></button>
+      </div>
+      <form id="options">
+        <label
+          >人形与宠物置信度<input
+            id="threshold"
+            type="number"
+            min=".15"
+            max=".95"
+            step=".01"
+            required
+        /></label>
+        <label
+          >逗留提醒（秒）<input
+            id="linger"
+            type="number"
+            min="3"
+            max="300"
+            required
+        /></label>
+        <p>
+          用 0 到 1
+          表示画面比例，按左、上、宽、高填写。调整地面区域前请清空地面。
+        </p>
+        <label>包裹检测区<input id="zone" required /></label>
+        <label>隐私遮挡区<input id="mask" placeholder="留空关闭遮挡" /></label>
+        <label class="check"
+          ><input id="face" type="checkbox" />启用板端熟人识别</label
+        >
+        <label class="check"
+          ><input id="voice" type="checkbox" />对讲变声（低音）</label
+        >
+        <button class="primary">保存设置</button>
+      </form>
+      <h4>本机人脸库</h4>
+      <p>
+        仅登记已同意的人员。先保存并启用识别，再让一人正对镜头。特征保存在门铃内，删除特征不会删除历史录像。
+      </p>
+      <div class="row">
+        <input id="name" placeholder="称呼" maxlength="24" /><button
+          id="enroll"
+        >
+          现场登记
+        </button>
+      </div>
+      <div id="faces"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+pid=/run/doorbell.pid
+case "$1" in
+  start)
+    [ ! -s "$pid" ] || ! kill -0 "$(cat "$pid")" 2>/dev/null || exit 0
+    umask 077
+    cd /opt/doorbell
+    # Only select removable storage if a real filesystem is mounted.
+    if grep -q ' /mnt/doorbell ' /proc/mounts; then export BELL_DATA=/mnt/doorbell/events; fi
+    start-stop-daemon -S -b -m -p "$pid" -x /etc/init.d/S95doorbell -- run
+    sleep 1
+    ;;
+  run)
+    cd /opt/doorbell
+    {
+      trap 'kill "$child" 2>/dev/null || true; exit 0' TERM INT
+      while :; do
+        python3 -Bu -m edge.server </dev/null >/tmp/doorbell.log 2>&1 &
+        child=$!
+        wait "$child" || true
+        sleep 3
+      done
+    } </dev/null >/dev/null 2>&1
+    ;;
+  stop)
+    if [ -s "$pid" ]; then
+      kill "$(cat "$pid")" 2>/dev/null || true
+      rm -f "$pid"
+      sleep 1
+    fi
+    ;;
+  restart) "$0" stop; "$0" start ;;
+  *) exit 2 ;;
+esac

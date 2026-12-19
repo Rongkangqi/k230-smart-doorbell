@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.state/
+*.sqlite*
+*.key
+*.pem
+*.kmodel
+*.img*
+dist/
+*.log
+.pytest_cache/
+.ruff_cache/

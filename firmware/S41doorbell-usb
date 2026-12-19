@@ -1,0 +1,6 @@
+#!/bin/sh
+# Use the board's stock ADB gadget only for commissioning and local maintenance.
+if [ -f /etc/doorbell/config.json ] && [ ! -f /etc/doorbell/debug ]; then
+    exec /usr/bin/bell-usb "$1"
+fi
+exec /bin/sh /usr/lib/bell-setup "$1"

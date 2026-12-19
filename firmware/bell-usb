@@ -1,0 +1,60 @@
+#!/bin/sh
+# Private point-to-point link. No routing, no DNS or gateway offered to the host.
+set -eu
+g=/sys/kernel/config/usb_gadget/bell
+case "$1" in
+start)
+    [ ! -d "$g" ] || exit 0
+    modprobe libcomposite
+    modprobe usb_f_rndis
+    grep -q ' /sys/kernel/config ' /proc/mounts || mount -t configfs none /sys/kernel/config
+    mkdir "$g"
+    cd "$g"
+    # Linux Foundation Ethernet Gadget, RNDIS class descriptor for Windows.
+    echo 0x0525 >idVendor
+    echo 0xa4a2 >idProduct
+    echo 0x0200 >bcdUSB
+    echo 0x0100 >bcdDevice
+    echo 0x02 >bDeviceClass
+    mkdir strings/0x409
+    echo K230DOORBELL01 >strings/0x409/serialnumber
+    echo K230 >strings/0x409/manufacturer
+    echo Doorbell >strings/0x409/product
+    mkdir configs/c.1 functions/rndis.usb0
+    echo 02:23:00:00:00:01 >functions/rndis.usb0/dev_addr
+    echo 02:23:00:00:00:02 >functions/rndis.usb0/host_addr
+    echo 1 >os_desc/use
+    echo 0xcd >os_desc/b_vendor_code
+    echo MSFT100 >os_desc/qw_sign
+    echo RNDIS >functions/rndis.usb0/os_desc/interface.rndis/compatible_id
+    echo 5162001 >functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id
+    ln -s "$g/functions/rndis.usb0" configs/c.1/rndis.usb0
+    ln -s "$g/configs/c.1" os_desc/c.1
+    echo 91500000.usb >UDC
+    ip addr add 192.168.230.1/30 dev usb0
+    ip link set usb0 up
+    cat > /run/bell-dhcp.conf <<EOF
+interface usb0
+start 192.168.230.2
+end 192.168.230.2
+max_leases 1
+option subnet 255.255.255.252
+option lease 3600
+lease_file /run/bell.leases
+pidfile /run/bell-dhcp.pid
+EOF
+    touch /run/bell.leases
+    udhcpd /run/bell-dhcp.conf
+    ;;
+stop)
+    if [ -s /run/bell-dhcp.pid ]; then kill "$(cat /run/bell-dhcp.pid)" || true; fi
+    [ -d "$g" ] || exit 0
+    cd "$g"
+    echo "" >UDC
+    rm -f os_desc/c.1 configs/c.1/rndis.usb0
+    rmdir functions/rndis.usb0 configs/c.1 strings/0x409
+    cd /
+    rmdir "$g"
+    ;;
+*) exit 2 ;;
+esac
